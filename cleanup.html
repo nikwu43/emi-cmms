@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>清除站點資料</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: #f5f5f5; color: #333;
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; padding: 24px;
+    }
+    .card {
+      background: #fff; border-radius: 12px; padding: 40px 32px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08); max-width: 480px; width: 100%;
+      text-align: center;
+    }
+    .card h1 { font-size: 22px; margin-bottom: 8px; }
+    .card .sub { color: #888; font-size: 14px; margin-bottom: 28px; }
+    .steps { text-align: left; margin-bottom: 28px; }
+    .step {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px; margin-bottom: 8px;
+      border-radius: 8px; background: #f9f9f9; font-size: 14px;
+      transition: all 0.3s;
+    }
+    .step.done { background: #e8f5e9; color: #2e7d32; }
+    .step.active { background: #fff3e0; color: #e65100; }
+    .step.pending { color: #aaa; }
+    .step .icon { font-size: 18px; width: 24px; text-align: center; }
+    .step .label { flex: 1; }
+    .btn {
+      display: inline-block; padding: 12px 32px;
+      background: #1976d2; color: #fff; border: none; border-radius: 8px;
+      font-size: 16px; cursor: pointer; transition: background 0.2s;
+    }
+    .btn:hover { background: #1565c0; }
+    .btn:disabled { background: #bbb; cursor: not-allowed; }
+    .btn.go { background: #2e7d32; }
+    .btn.go:hover { background: #1b5e20; }
+    .note { margin-top: 20px; padding: 12px; background: #fffde7; border-radius: 8px; font-size: 13px; color: #f57f17; text-align: left; }
+    .err { margin-top: 16px; padding: 12px; background: #ffebee; border-radius: 8px; font-size: 13px; color: #c62828; text-align: left; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>清除站點資料</h1>
+    <p class="sub">清除 Service Worker、快取、localStorage、IndexedDB</p>
+
+    <div class="steps" id="steps">
+      <div class="step pending" id="s-sw"><span class="icon">○</span><span class="label">取消註冊 Service Worker</span></div>
+      <div class="step pending" id="s-cache"><span class="icon">○</span><span class="label">清除 Cache API 快取</span></div>
+      <div class="step pending" id="s-ls"><span class="icon">○</span><span class="label">清除 localStorage</span></div>
+      <div class="step pending" id="s-idb"><span class="icon">○</span><span class="label">清除 IndexedDB</span></div>
+    </div>
+
+    <button class="btn" id="cleanBtn" onclick="runCleanup()">開始清除</button>
+    <button class="btn go" id="goBtn" onclick="location.href='/'" style="display:none;">前往巡檢計劃管理</button>
+
+    <div class="note" id="note">
+      清除完成後請按 <strong>Ctrl+Shift+R</strong> 再次確認不會產生重複項目。
+    </div>
+    <div class="err" id="err" style="display:none;"></div>
+  </div>
+
+  <script>
+    function setStep(id, state) {
+      const el = document.getElementById(id);
+      el.className = 'step ' + state;
+      const icon = el.querySelector('.icon');
+      if (state === 'done') icon.textContent = '✓';
+      else if (state === 'active') icon.textContent = '⏳';
+      else icon.textContent = '○';
+    }
+
+    function showErr(msg) {
+      const el = document.getElementById('err');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    async function runCleanup() {
+      const btn = document.getElementById('cleanBtn');
+      btn.disabled = true;
+      btn.textContent = '清除中...';
+      document.getElementById('err').style.display = 'none';
+
+      // 1. Unregister Service Workers
+      setStep('s-sw', 'active');
+      try {
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          for (const reg of regs) {
+            await reg.unregister();
+            console.log('[cleanup] Unregistered SW:', reg.scope);
+          }
+        }
+        setStep('s-sw', 'done');
+      } catch (e) {
+        console.error('[cleanup] SW error:', e);
+        setStep('s-sw', 'done');
+      }
+
+      // 2. Clear Cache API
+      setStep('s-cache', 'active');
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          for (const k of keys) {
+            await caches.delete(k);
+            console.log('[cleanup] Deleted cache:', k);
+          }
+        }
+        setStep('s-cache', 'done');
+      } catch (e) {
+        console.error('[cleanup] Cache error:', e);
+        setStep('s-cache', 'done');
+      }
+
+      // 3. Clear localStorage
+      setStep('s-ls', 'active');
+      try {
+        const lsKeys = Object.keys(localStorage);
+        localStorage.clear();
+        console.log('[cleanup] Cleared localStorage, removed keys:', lsKeys.length, lsKeys);
+        setStep('s-ls', 'done');
+      } catch (e) {
+        console.error('[cleanup] localStorage error:', e);
+        setStep('s-ls', 'done');
+      }
+
+      // 4. Clear IndexedDB
+      setStep('s-idb', 'active');
+      try {
+        if (window.indexedDB) {
+          // Get all database names and delete them
+          const dbs = await indexedDB.databases();
+          if (dbs && dbs.length > 0) {
+            for (const db of dbs) {
+              await new Promise((resolve) => {
+                const req = indexedDB.deleteDatabase(db.name);
+                req.onsuccess = () => { console.log('[cleanup] Deleted IDB:', db.name); resolve(); };
+                req.onerror = () => { console.warn('[cleanup] Failed to delete IDB:', db.name); resolve(); };
+                req.onblocked = () => { console.warn('[cleanup] IDB delete blocked:', db.name); resolve(); };
+              });
+            }
+          } else {
+            // Fallback: if databases() not supported, try common names
+            const commonNames = ['emi_db', 'emi_meta', 'emi_cache', 'emi-idb'];
+            for (const name of commonNames) {
+              await new Promise((resolve) => {
+                const req = indexedDB.deleteDatabase(name);
+                req.onsuccess = resolve;
+                req.onerror = resolve;
+                req.onblocked = resolve;
+              });
+            }
+          }
+        }
+        setStep('s-idb', 'done');
+      } catch (e) {
+        console.error('[cleanup] IndexedDB error:', e);
+        setStep('s-idb', 'done');
+      }
+
+      // Done
+      btn.style.display = 'none';
+      document.getElementById('goBtn').style.display = 'inline-block';
+      console.log('[cleanup] All site data cleared.');
+    }
+  </script>
+</body>
+</html>

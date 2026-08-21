@@ -1,0 +1,62 @@
+/* ===== Mobile-first overrides ===== */
+
+/* Sidebar hidden on mobile, shown via toggle */
+@media (max-width: 768px) {
+  .app-sidebar {
+    transform: translateX(-100%);
+    box-shadow: var(--shadow-lg);
+  }
+  .app-sidebar.open { transform: translateX(0); }
+  .app-main { margin-left: 0; }
+  .topbar { display: flex; }
+  .app-content { padding: var(--space-md); }
+
+  /* Single column grids */
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .dashboard-grid { grid-template-columns: 1fr; }
+  .eq-info-grid { grid-template-columns: 1fr 1fr; }
+  .form-row { flex-direction: column; gap: 0; }
+
+  /* Full-width tables become cards */
+  .table-wrap { border: none; }
+  table.data-table thead { display: none; }
+  table.data-table, table.data-table tbody, table.data-table tr, table.data-table td { display: block; width: 100%; }
+  table.data-table tr { border: 1px solid var(--color-border); border-radius: var(--radius-md); margin-bottom: var(--space-sm); padding: var(--space-sm); }
+  table.data-table td { border: none; padding: var(--space-xs) 0; display: flex; justify-content: space-between; }
+  table.data-table td::before { content: attr(data-label); font-weight: 600; color: var(--color-text-secondary); font-size: var(--font-xs); margin-right: var(--space-md); }
+
+  /* Settings layout stacks */
+  .settings-layout { grid-template-columns: 1fr; }
+
+  /* Kanban scrolls horizontally */
+  .kanban { padding-bottom: var(--space-md); }
+
+  /* Touch targets >= 44px */
+  .btn { min-height: 44px; }
+  .nav-item { min-height: 44px; }
+  .form-input, .form-select { min-height: 44px; }
+
+  /* Inspection items full width */
+  .inspect-item .inspect-input { flex-direction: column; align-items: stretch; }
+  .inspect-item .inspect-input .form-input { width: 100%; }
+
+  /* Larger font for inspection */
+  .inspect-item .inspect-label { font-size: var(--font-base); }
+
+  /* Modal full width */
+  .modal { max-width: 100%; max-height: 95vh; }
+}
+
+/* Tablet adjustments */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .dashboard-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Mobile sidebar backdrop */
+.sidebar-backdrop {
+  display: none;
+  position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 99;
+}
+.sidebar-backdrop.show { display: block; }
+@media (min-width: 769px) { .sidebar-backdrop { display: none !important; } }

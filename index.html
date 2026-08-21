@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="assets/icons/icon.svg">
+  <title>設備維護巡檢系統</title>
+
+  <!-- No-flash theme script: apply saved theme before CSS loads -->
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('emi_theme');
+        var theme = raw ? JSON.parse(raw) : 'system';
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var resolved = theme === 'dark' || (theme === 'system' && prefersDark) ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', resolved);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/pages.css">
+  <link rel="stylesheet" href="assets/css/mobile.css">
+
+  <!-- App config: override defaults before config.js runs -->
+  <script>
+    // 自動偵測：由 HTTP 伺服器託管（含預覽面板、localhost、127.0.0.1）時使用 API 模式；
+    // file: 協議（純靜態部署）才使用 STATIC_MODE（localStorage API）。
+    var isServerHosted = location.protocol.startsWith('http');
+    window.APP_CONFIG = {
+      API_BASE_URL: '/api',
+      API_MODE: true,
+      STATIC_MODE: !isServerHosted,
+    };
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div class="loading-overlay">
+      <div class="loading-spinner"></div>
+    </div>
+  </div>
+
+  <!-- Application entry point -->
+  <script type="module" src="assets/js/app.js"></script>
+
+  <!-- Service Worker registration (offline shell) -->
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function (e) {
+          console.warn('Service Worker registration failed:', e);
+        });
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "emi-cmms",
+  "version": "1.0.0",
+  "description": "EMI 設備維護巡檢網站 (CMMS) - 純 Node.js 後端 + Vanilla JS SPA，含 Bearer Token 授權與 RBAC",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true
+}

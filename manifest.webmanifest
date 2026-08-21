@@ -1,0 +1,13 @@
+{
+  "name": "Equipment Maintenance Inspection",
+  "short_name": "EMI",
+  "description": "Cross-site equipment maintenance & inspection (Vietnam / China)",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "icons": [
+    { "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

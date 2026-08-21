@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: emi-cmms
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATA_DIR
+        value: /data
+      - key: NODE_ENV
+        value: production
+    # 持久化：Render 免費層重啟會清空容器磁碟。
+    # 在 Render 後臺為此服務新增一個 Disk，掛載路徑設為 /data
+    # （Dockerfile 已將 DATA_DIR 預設指向 /data），即可跨重啟保留 data.json。
+    # 若暫不掛載磁碟，系統仍會自動 seed 初始資料，只是重啟後清空。

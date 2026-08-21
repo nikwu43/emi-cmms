@@ -1,0 +1,26 @@
+# ===== 執行期資料（含人員 PII，勿提交；由伺服器首次啟動自動 seed）=====
+data.json
+data.json.bak*
+*.bak
+
+# ===== 靜態構建產物（CloudStudio 用；Node 託管直接服務專案根目錄，不需此資料夾）=====
+dist/
+
+# ===== 報告 / 備份 / 臨時檔（非部署所需）=====
+*.html.bak
+assessment-report.html
+cmms-comparison.html
+deploy-plan.html
+phase0-report.html
+p0-auth-fix-report.html
+backup_*/
+
+# ===== 上傳檔與本地工具 =====
+.uploads/
+fix_i18n.js
+
+# ===== 依賴 / 系統 =====
+node_modules/
+npm-debug.log*
+.DS_Store
+.trae/
