@@ -24,3 +24,6 @@ node_modules/
 npm-debug.log*
 .DS_Store
 .trae/
+
+# 開發用 CI workflow（部署不需要，且會要求 PAT workflow scope）；排除
+.github/
