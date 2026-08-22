@@ -72,3 +72,14 @@ export function canAccess(roles) {
 export async function listUsers() {
   return api.get('/users');
 }
+
+/** 變更密碼（需登入，強制改密流程使用） */
+export async function changePassword(currentPassword, newPassword) {
+  try {
+    const data = await api.post('/change-password', { currentPassword, newPassword });
+    if (data && data.user) setCurrentUser(data.user);
+    return { ok: true, user: data.user };
+  } catch (e) {
+    return { ok: false, error: e.message || t('msg.changePasswordFailed') };
+  }
+}

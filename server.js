@@ -72,19 +72,19 @@ function saveData() {
 function seedData() {
   const inspector = createUser({
     name: '王小明', employeeId: 'INS001', role: 'inspector',
-    skills: ['電氣', '機械'], area: 'A廠區', phone: '0912345678', password: 'ins123',
+    skills: ['電氣', '機械'], area: 'A廠區', phone: '0912345678', password: 'Ins@2026!x9', mustChangePw: true,
   });
   const technician = createUser({
     name: '李大華', employeeId: 'TEC001', role: 'technician',
-    skills: ['電氣', '機械', '液壓'], area: 'A廠區', phone: '0923456789', password: 'tec123',
+    skills: ['電氣', '機械', '液壓'], area: 'A廠區', phone: '0923456789', password: 'Tec@2026!k3', mustChangePw: true,
   });
   const supervisor = createUser({
     name: '張主管', employeeId: 'SUP001', role: 'supervisor',
-    area: 'A廠區', phone: '0934567890', password: 'sup123',
+    area: 'A廠區', phone: '0934567890', password: 'Sup@2026!m7', mustChangePw: true,
   });
   createUser({
     name: '陳管理', employeeId: 'ADM001', role: 'admin',
-    phone: '0945678901', password: 'adm123',
+    phone: '0945678901', password: 'Adm@2026!q5', mustChangePw: true,
   });
 
   const std1 = createStandard({ name: '外觀檢查', type: 'boolean', required: true, description: '檢查設備外觀有無破損、鏽蝕或滲漏' });
@@ -234,6 +234,8 @@ function createUser(data) {
     phone: data.phone || '',
     active: data.active !== undefined ? data.active : true,
     passwordHash: data.password ? simpleHash(data.password) : '',
+    // 首次登入強制改密標記：種子帳號預設 true，提醒部署後立即更換預設密碼
+    mustChangePw: data.mustChangePw !== undefined ? !!data.mustChangePw : false,
     createdAt: nowISO(),
     updatedAt: nowISO(),
   };
@@ -244,6 +246,7 @@ function createUser(data) {
 function sanitizeUser(u) {
   if (!u) return u;
   const { passwordHash, ...rest } = u;
+  // 保留 mustChangePw 供前端判斷是否彈出強制改密（不含密碼雜湊）
   return rest;
 }
 
@@ -888,6 +891,11 @@ async function handleApi(req, res, method, urlPath, query) {
     const u = getUserFromToken(req);
     if (!u) return sendError(res, '未授權：請先登入', 401);
     req.user = u; // 掛載給下游 RBAC 使用
+    // 強制改密防禦：標記 mustChangePw 的使用者，除「改密」與「登出」外禁止任何 API，
+    // 確保部署者/種子帳號無法在更換密碼前存取資料。
+    if (u.mustChangePw && resource !== 'change-password' && resource !== 'logout') {
+      return sendError(res, '請先變更您的初始密碼', 403);
+    }
   }
 
   // ===== 本地 AI 助手代理（Ollama）=====
@@ -912,6 +920,32 @@ async function handleApi(req, res, method, urlPath, query) {
     db.tokens[token] = user.id;
     saveData();
     return sendJson(res, { token, user: sanitizeUser(user) });
+  }
+
+  // 變更密碼（需登入；種子/強制改密帳號必須先走這裡）
+  if (resource === 'change-password' && method === 'POST') {
+    const u = req.user;
+    if (!u) return sendError(res, '未授權：請先登入', 401);
+    const cur = db.users.find(x => x.id === u.id);
+    if (!cur) return sendError(res, '使用者不存在', 404);
+    const { currentPassword, newPassword } = body || {};
+    if (!currentPassword || !newPassword) {
+      return sendError(res, '請提供目前密碼與新密碼', 400);
+    }
+    if (cur.passwordHash !== simpleHash(currentPassword)) {
+      return sendError(res, '目前密碼錯誤', 401);
+    }
+    if (String(newPassword).length < 8) {
+      return sendError(res, '新密碼至少需 8 個字元', 400);
+    }
+    if (simpleHash(newPassword) === cur.passwordHash) {
+      return sendError(res, '新密碼不可與舊密碼相同', 400);
+    }
+    cur.passwordHash = simpleHash(newPassword);
+    cur.mustChangePw = false;
+    cur.updatedAt = nowISO();
+    saveData();
+    return sendJson(res, { ok: true, user: sanitizeUser(cur) });
   }
 
   if (resource === 'login-by-role' && method === 'POST') {
