@@ -10,10 +10,7 @@ services:
         value: /data
       - key: NODE_ENV
         value: production
-    # 持久化：Render 免費層重啟會清空容器磁碟。
-    # 以下 disk 設定讓 Render 在 Blueprint 部署時自動建立並掛載持久磁碟到 /data，
-    # 對應 Dockerfile 的 ENV DATA_DIR=/data，跨重啟保留 data.json。
-    disk:
-      name: emi-data
-      mountPath: /data
-      sizeGB: 1
+    # 注意：Render 免費層 (free) 不支援持久磁碟 (disk)，故此處不掛載 volume。
+    # 容器重啟 / 重新部署時 /data 會被清空，系統會自動重新 seed 初始資料
+    # （帳號回到預設強密碼、自建資料清空）。僅適合 demo / 試用。
+    # 若需資料持久化，請將 plan 改為 starter 並加回 disk 區塊，或改用 Fly.io / 自架。
